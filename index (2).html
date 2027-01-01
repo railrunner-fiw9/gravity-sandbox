@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<title>ארגז חול כוח משיכה</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='26' fill='%23ffc75a'/><circle cx='50' cy='50' r='40' fill='none' stroke='%237ee0ff' stroke-width='3'/></svg>">
+<style>
+  :root{
+    --bg:#05070f;
+    --panel:rgba(14,20,36,.74);
+    --panel-solid:#0d1324;
+    --line:rgba(126,224,255,.16);
+    --text:#e8eefc;
+    --dim:#8fa0c0;
+    --accent:#7ee0ff;
+    --accent-2:#ffc75a;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,"Noto Sans Hebrew",sans-serif;
+    overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;}
+  #sky{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;}
+
+  .ui{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;}
+  .ui > *{pointer-events:none;}
+  .ui button, .ui .sheet, .ui .card{pointer-events:auto;}
+
+  /* top bar */
+  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+    padding:calc(10px + env(safe-area-inset-top)) 12px 0 12px;}
+  .title{font-size:13px;font-weight:700;letter-spacing:.2px;opacity:.92;
+    text-shadow:0 1px 8px #000;}
+  .title small{display:block;font-weight:500;font-size:11px;color:var(--dim);margin-top:2px;}
+  .stats{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:5px 11px;backdrop-filter:blur(10px);white-space:nowrap;}
+
+  /* bottom bars */
+  .bottom{display:flex;flex-direction:column;gap:8px;
+    padding:0 10px calc(10px + env(safe-area-inset-bottom)) 10px;}
+  .row{display:flex;gap:6px;align-items:stretch;justify-content:center;flex-wrap:nowrap;}
+  .bar{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:6px;backdrop-filter:blur(12px);box-shadow:0 8px 30px rgba(0,0,0,.45);}
+  button{font:inherit;color:var(--text);background:transparent;border:0;border-radius:11px;
+    padding:9px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;
+    gap:2px;min-width:52px;transition:background .15s, transform .1s;line-height:1.1;}
+  button:active{transform:scale(.96);}
+  button .ico{font-size:17px;line-height:1;}
+  button .lbl{font-size:10.5px;color:var(--dim);}
+  button.on{background:linear-gradient(180deg,rgba(126,224,255,.24),rgba(126,224,255,.10));
+    box-shadow:inset 0 0 0 1px rgba(126,224,255,.5);}
+  button.on .lbl{color:#dff6ff;}
+  button.wide{min-width:auto;padding:9px 14px;}
+
+  /* preset sheet */
+  .sheet{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));
+    background:var(--panel-solid);border:1px solid var(--line);border-radius:18px;
+    padding:12px;box-shadow:0 20px 60px rgba(0,0,0,.7);transform:translateY(120%);
+    transition:transform .26s cubic-bezier(.2,.9,.2,1);max-height:70vh;overflow:auto;}
+  .sheet.open{transform:translateY(0);}
+  .sheet h3{margin:2px 4px 10px;font-size:13px;font-weight:600;color:var(--dim);}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .pbtn{background:#131c33;border:1px solid rgba(126,224,255,.12);border-radius:13px;
+    padding:12px 10px;font-size:13.5px;font-weight:600;text-align:center;flex-direction:row;gap:8px;}
+  .pbtn small{display:block;font-weight:400;font-size:10.5px;color:var(--dim);margin-top:3px;}
+  .pbtn:active{background:#1a2544;}
+  .close{width:100%;margin-top:10px;background:#1a2338;border-radius:12px;padding:11px;
+    font-size:13px;color:var(--dim);flex-direction:row;justify-content:center;}
+
+  /* hint */
+  .hint{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(3,5,12,.78);backdrop-filter:blur(4px);padding:24px;z-index:20;
+    pointer-events:auto;transition:opacity .25s;}
+  .hint.hide{opacity:0;pointer-events:none;}
+  .card{background:var(--panel-solid);border:1px solid var(--line);border-radius:20px;
+    padding:20px 18px;max-width:380px;box-shadow:0 24px 70px rgba(0,0,0,.7);}
+  .card h2{margin:0 0 10px;font-size:17px;}
+  .card ul{margin:0;padding-inline-start:18px;color:#c7d3ea;font-size:13.5px;line-height:1.75;}
+  .card li{margin-bottom:6px;}
+  .card b{color:var(--accent);font-weight:600;}
+  .card .go{margin-top:14px;width:100%;background:linear-gradient(180deg,#2b6b8f,#1d4f6b);
+    border-radius:13px;padding:12px;font-size:14px;font-weight:700;flex-direction:row;justify-content:center;}
+
+  @media (max-height:520px){
+    .title small{display:none;}
+    button{padding:7px 8px;min-width:46px;}
+    button .lbl{font-size:10px;}
+  }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+
+<div class="ui">
+  <div class="top">
+    <div class="title">ארגז חול כוח משיכה<small>כוח משיכה אמיתי · אין מסלולים מתוכנתים</small></div>
+    <div class="stats" id="stats">גופים: 0</div>
+  </div>
+
+  <div class="bottom">
+    <div class="row bar" id="toolbar">
+      <button data-tool="sun" class="on"><span class="ico">☀️</span><span class="lbl">שמש</span></button>
+      <button data-tool="planet"><span class="ico">🪐</span><span class="lbl">כוכב</span></button>
+      <button data-tool="moon"><span class="ico">🌑</span><span class="lbl">ירח</span></button>
+      <button data-tool="hand"><span class="ico">✋</span><span class="lbl">יד</span></button>
+      <button data-tool="erase"><span class="ico">🧽</span><span class="lbl">מחק</span></button>
+    </div>
+    <div class="row bar">
+      <button id="btnPause"><span class="ico">⏸</span><span class="lbl">השהה</span></button>
+      <button id="btnCenter"><span class="ico">⤢</span><span class="lbl">מרכז</span></button>
+      <button id="btnSpeed"><span class="ico">⏩</span><span class="lbl">×1</span></button>
+      <button id="btnReset"><span class="ico">↺</span><span class="lbl">איפוס</span></button>
+      <button id="btnSystems"><span class="ico">✨</span><span class="lbl">מערכות</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet">
+  <h3>בחר מערכת התחלה</h3>
+  <div class="grid" id="presetGrid"></div>
+  <button class="close" id="btnCloseSheet">סגור</button>
+</div>
+
+<div class="hint" id="hint">
+  <div class="card">
+    <h2>איך משחקים</h2>
+    <ul>
+      <li><b>גרור על המסך</b> כדי להציב גוף. אורך הגרירה קובע את מהירות השיגור.</li>
+      <li><b>שתי אצבעות</b> להזזה ולזום. עם היד ✋ אפשר להזיז באצבע אחת.</li>
+      <li><b>גופים מתנגשים מתמזגים</b> לגוף אחד כבד יותר.</li>
+      <li>הכול אמיתי: כל גוף מושך כל גוף אחר. מסלולים, קלעים והתרסקויות נוצרים מהפיזיקה, לא מהקוד.</li>
+    </ul>
+    <button class="go" id="btnStart">יאללה, מתחילים</button>
+  </div>
+</div>
+
+<script type="module">
+// physics
+// physics.js — real Newtonian N-body gravity. No scripted paths, no faked motion.
+// Every body attracts every other body with F = G*m1*m2/r^2.
+// Integrator: velocity Verlet (symplectic), fixed step h.
+
+const G = 1;
+
+// Visual/physical radius from mass, constant density: r ~ m^(1/3)
+function radiusForMass(m) {
+  return 0.62 * Math.cbrt(m);
+}
+
+const BODY_KINDS = {
+  sun:    { mass: 1400, color: '#ffc75a', label: 'שמש' },
+  planet: { mass: 9,    color: '#6fd3ff', label: 'כוכב' },
+  moon:   { mass: 0.9,  color: '#cfd6e4', label: 'ירח' },
+};
+
+let _nextId = 1;
+
+function makeBody(x, y, vx, vy, mass, type = 'planet', color = null) {
+  return {
+    id: _nextId++,
+    x, y, vx, vy,
+    m: mass,
+    r: radiusForMass(mass),
+    type,
+    color: color || '#9fd8ff',
+    ax: 0, ay: 0,
+  };
+}
+
+class World {
+  constructor(opts = {}) {
+    this.bodies = [];
+    this.softening = opts.softening ?? 0.35;
+    this.escaped = 0;
+    this.mergeCount = 0;
+    this.events = [];       // merge/escape events for the renderer
+    this._acc = null;
+    this.stepCount = 0;
+    this.escapeLimit = opts.escapeLimit ?? 20000;
+  }
+
+  add(b) { this.bodies.push(b); this._acc = null; return b; }
+
+  clone() {
+    const w = new World({ softening: this.softening });
+    w.bodies = this.bodies.map(b => ({ ...b }));
+    w._acc = null;
+    return w;
+  }
+
+  computeAccel() {
+    const b = this.bodies, n = b.length;
+    const eps2 = this.softening * this.softening;
+    const Gc = G;
+    for (let i = 0; i < n; i++) { b[i].ax = 0; b[i].ay = 0; }
+    for (let i = 0; i < n; i++) {
+      const bi = b[i];
+      for (let j = i + 1; j < n; j++) {
+        const bj = b[j];
+        const dx = bj.x - bi.x, dy = bj.y - bi.y;
+        const d2 = dx * dx + dy * dy + eps2;
+        const inv = 1 / (d2 * Math.sqrt(d2));   // 1/r^3 with softening
+        const f = Gc * inv;
+        const fi = f * bj.m, fj = f * bi.m;
+        bi.ax += fi * dx; bi.ay += fi * dy;
+        bj.ax -= fj * dx; bj.ay -= fj * dy;
+      }
+    }
+    this._acc = true;
+  }
+
+  // one velocity-Verlet step of size h
+  step(h) {
+    const b = this.bodies;
+    if (b.length === 0) return;
+    if (!this._acc) this.computeAccel();
+
+    // drift with current acceleration
+    for (let i = 0; i < b.length; i++) {
+      const o = b[i];
+      o.x += o.vx * h + 0.5 * o.ax * h * h;
+      o.y += o.vy * h + 0.5 * o.ay * h * h;
+      o._ax0 = o.ax; o._ay0 = o.ay;
+    }
+
+    this.computeAccel();
+
+    for (let i = 0; i < b.length; i++) {
+      const o = b[i];
+      o.vx += 0.5 * (o._ax0 + o.ax) * h;
+      o.vy += 0.5 * (o._ay0 + o.ay) * h;
+      delete o._ax0; delete o._ay0;
+    }
+
+    this.stepCount++;
+    this.resolveCollisions();
+    this.removeEscaped();
+  }
+
+  resolveCollisions() {
+    const b = this.bodies, n = b.length;
+    if (n < 2) return;
+    const dead = new Uint8Array(n);
+    let anyDead = false;
+    for (let i = 0; i < n; i++) {
+      if (dead[i]) continue;
+      for (let j = i + 1; j < n; j++) {
+        if (dead[j]) continue;
+        const dx = b[j].x - b[i].x, dy = b[j].y - b[i].y;
+        const rr = b[i].r + b[j].r;
+        if (dx * dx + dy * dy > rr * rr) continue;
+        // perfectly inelastic merge: mass and momentum are conserved
+        const m1 = b[i].m, m2 = b[j].m, M = m1 + m2;
+        const px = b[i].m * b[i].vx + b[j].m * b[j].vx;
+        const py = b[i].m * b[i].vy + b[j].m * b[j].vy;
+        const cx = (m1 * b[i].x + m2 * b[j].x) / M;
+        const cy = (m1 * b[i].y + m2 * b[j].y) / M;
+        // the heavier body keeps its identity/colour
+        const keep = m1 >= m2 ? i : j;
+        const gone = keep === i ? j : i;
+        const k = b[keep];
+        k.x = cx; k.y = cy;
+        k.m = M; k.r = radiusForMass(M);
+        k.vx = px / M; k.vy = py / M;
+        if (k.type !== 'sun' && b[gone].type === 'sun') { k.type = 'sun'; k.color = b[gone].color; }
+        dead[gone] = 1;
+        anyDead = true;
+        this.mergeCount++;
+        this.events.push({ kind: 'merge', x: cx, y: cy, r: k.r, color: k.color, m: M, t: performance_now() });
+        if (dead[i]) break;
+      }
+    }
+    if (anyDead) {
+      const kept = [];
+      for (let i = 0; i < n; i++) if (!dead[i]) kept.push(b[i]);
+      this.bodies = kept;
+      this._acc = null;
+    }
+  }
+
+  removeEscaped() {
+    const lim = this.escapeLimit || 20000;
+    let removed = 0;
+    const kept = [];
+    for (const o of this.bodies) {
+      if (Math.abs(o.x) > lim || Math.abs(o.y) > lim) { removed++; this.escaped++; }
+      else kept.push(o);
+    }
+    if (removed) { this.bodies = kept; this._acc = null; }
+  }
+
+  totalEnergy() {
+    const b = this.bodies;
+    let ke = 0, pe = 0;
+    const eps2 = this.softening * this.softening;
+    for (let i = 0; i < b.length; i++) {
+      ke += 0.5 * b[i].m * (b[i].vx * b[i].vx + b[i].vy * b[i].vy);
+      for (let j = i + 1; j < b.length; j++) {
+        const dx = b[j].x - b[i].x, dy = b[j].y - b[i].y;
+        pe -= G * b[i].m * b[j].m / Math.sqrt(dx * dx + dy * dy + eps2);
+      }
+    }
+    return { ke, pe, total: ke + pe };
+  }
+
+  totalMomentum() {
+    let px = 0, py = 0;
+    for (const o of this.bodies) { px += o.m * o.vx; py += o.m * o.vy; }
+    return { px, py };
+  }
+
+  centerOfMass() {
+    let M = 0, cx = 0, cy = 0;
+    for (const o of this.bodies) { M += o.m; cx += o.m * o.x; cy += o.m * o.y; }
+    if (M === 0) return { x: 0, y: 0, m: 0 };
+    return { x: cx / M, y: cy / M, m: M };
+  }
+
+  // total momentum in the COM frame should stay ~0; also drift of the COM
+  bounds() {
+    if (!this.bodies.length) return null;
+    let minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
+    for (const o of this.bodies) {
+      if (o.x - o.r < minx) minx = o.x - o.r;
+      if (o.y - o.r < miny) miny = o.y - o.r;
+      if (o.x + o.r > maxx) maxx = o.x + o.r;
+      if (o.y + o.r > maxy) maxy = o.y + o.r;
+    }
+    return { minx, miny, maxx, maxy };
+  }
+}
+
+// small shim so this module also runs under node for the numeric tests
+function performance_now() {
+  return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+}
+
+// presets
+// presets.js — starting systems. Every one is real initial conditions:
+// circular orbit speeds come from v = sqrt(G*M/r), the figure-8 is the classic
+// Chenciner–Montgomery solution, chaos is random but genuinely Newtonian.
+
+
+const TAU = Math.PI * 2;
+
+function v_circ(centralMass, r) {
+  return Math.sqrt((G * centralMass) / r);
+}
+
+// remove net momentum so the whole system stays centred on screen
+function zeroMomentum(bodies) {
+  let px = 0, py = 0, M = 0;
+  for (const b of bodies) { px += b.m * b.vx; py += b.m * b.vy; M += b.m; }
+  if (M === 0) return bodies;
+  const vx = px / M, vy = py / M;
+  for (const b of bodies) { b.vx -= vx; b.vy -= vy; }
+  return bodies;
+}
+
+const PLANET_COLORS = ['#6fd3ff', '#8ee6b0', '#ffa8d4', '#ffd479', '#b79bff', '#7ff0e0', '#ff9f7a'];
+
+const PRESETS = {
+  solar: {
+    he: 'מערכת שמש',
+    speed: 1,
+    fit: 108,
+    make() {
+      const bodies = [];
+      const sunM = 250;
+      bodies.push(makeBody(0, 0, 0, 0, sunM, 'sun', '#ffc75a'));
+      const plan = [
+        { r: 14, m: 0.15 },
+        { r: 24, m: 0.25 },
+        { r: 40, m: 0.5 },
+        { r: 60, m: 0.25 },
+        { r: 88, m: 0.9 },
+      ];
+      plan.forEach((p, i) => {
+        const a = (i / plan.length) * TAU + 0.6 * i;
+        const v = v_circ(sunM, p.r);
+        const px = Math.cos(a) * p.r, py = Math.sin(a) * p.r;
+        const vx = -Math.sin(a) * v, vy = Math.cos(a) * v;
+        bodies.push(makeBody(px, py, vx, vy, p.m, 'planet', PLANET_COLORS[i % PLANET_COLORS.length]));
+        if (i === 2) {                          // one tight moon on the middle planet
+          const md = 1.1;
+          const mv = Math.sqrt((G * p.m) / md);
+          const ma = a + 1.2;
+          bodies.push(makeBody(
+            px + Math.cos(ma) * md, py + Math.sin(ma) * md,
+            vx - Math.sin(ma) * mv, vy + Math.cos(ma) * mv,
+            0.02, 'moon', '#dfe6f2'
+          ));
+        }
+      });
+      return zeroMomentum(bodies);
+    },
+  },
+
+  binary: {
+    he: 'כוכב כפול',
+    speed: 1,
+    fit: 145,
+    make() {
+      const bodies = [];
+      const m = 80, d = 16;
+      const v = Math.sqrt((G * m) / (2 * d));      // circular binary, each star at d/2
+      bodies.push(makeBody(-d / 2, 0, 0, v, m, 'sun', '#ffd166'));
+      bodies.push(makeBody(d / 2, 0, 0, -v, m, 'sun', '#ff9f6b'));
+      [55, 85, 120].forEach((r, i) => {
+        const a = i * 2.1 + 0.4;
+        const vv = v_circ(2 * m, r);
+        bodies.push(makeBody(
+          Math.cos(a) * r, Math.sin(a) * r,
+          -Math.sin(a) * vv, Math.cos(a) * vv,
+          [0.25, 0.4, 0.7][i], 'planet', PLANET_COLORS[(i + 2) % PLANET_COLORS.length]
+        ));
+      });
+      return zeroMomentum(bodies);
+    },
+  },
+
+  figure8: {
+    he: 'שלושה גופים',
+    speed: 4,
+    fit: 78,
+    make() {
+      // Chenciner–Montgomery figure-eight, scaled by L (velocities by sqrt(m/L)).
+      // With m=8, L=32 one full loop is ~405 time units (~34 s at speed x4).
+      const L = 32, m = 8;
+      const s = Math.sqrt(m / L);
+      const x = 0.97000436, y = -0.24308753;
+      const vx = 0.4662036850, vy = 0.4323657300;
+      return zeroMomentum([
+        makeBody(-x * L, -y * L, vx * s, vy * s, m, 'planet', '#7ee0ff'),
+        makeBody(x * L, y * L, vx * s, vy * s, m, 'planet', '#ffd479'),
+        makeBody(0, 0, -2 * vx * s, -2 * vy * s, m, 'planet', '#ff9fd0'),
+      ]);
+    },
+  },
+
+  ring: {
+    he: 'טבעת',
+    speed: 1,
+    fit: 78,
+    make() {
+      const bodies = [];
+      const sunM = 250;
+      bodies.push(makeBody(0, 0, 0, 0, sunM, 'sun', '#ffc75a'));
+      const n = 60, lanes = 5, m = 0.006;
+      const cols = ['#9ad8ff', '#b9e6ff', '#d9c9ff', '#9ff2e0', '#ffe0a8'];
+      for (let i = 0; i < n; i++) {
+        const lane = i % lanes;
+        const r = 16 + lane * 3.0;
+        const a = (i / n) * TAU + lane * 0.05;
+        const v = v_circ(sunM, r);
+        bodies.push(makeBody(
+          Math.cos(a) * r, Math.sin(a) * r,
+          -Math.sin(a) * v, Math.cos(a) * v,
+          m, 'moon', cols[lane % cols.length]
+        ));
+      }
+      return zeroMomentum(bodies);
+    },
+  },
+
+  chaos: {
+    he: 'כאוס',
+    speed: 1,
+    fit: 95,
+    make() {
+      const bodies = [];
+      const n = 18;
+      const placed = [];
+      for (let i = 0; i < n; i++) {
+        let x = 0, y = 0, tries = 0;
+        do {
+          const r = 10 + Math.random() * 50;
+          const a = Math.random() * TAU;
+          x = Math.cos(a) * r; y = Math.sin(a) * r;
+          tries++;
+        } while (tries < 80 && placed.some(p => Math.hypot(p.x - x, p.y - y) < 7));
+        placed.push({ x, y });
+        const m = i === 0 ? 120 : 1 + Math.random() * 9;
+        const rr = Math.hypot(x, y);
+        const v = Math.sqrt((G * 60) / rr) * (0.4 + Math.random() * 0.6);
+        const a = Math.atan2(y, x);
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        bodies.push(makeBody(
+          x, y,
+          -Math.sin(a) * v * dir, Math.cos(a) * v * dir,
+          m, i === 0 ? 'sun' : 'planet', i === 0 ? '#ffc75a' : PLANET_COLORS[i % PLANET_COLORS.length]
+        ));
+      }
+      return zeroMomentum(bodies);
+    },
+  },
+
+  empty: {
+    he: 'ריק',
+    speed: 1,
+    fit: 80,
+    make() { return []; },
+  },
+};
+
+const PRESET_ORDER = ['solar', 'binary', 'figure8', 'ring', 'chaos', 'empty'];
+
+// app
+// main.js — rendering, touch/mouse input and UI for the gravity sandbox.
+
+
+const canvas = document.getElementById('sky');
+const ctx = canvas.getContext('2d', { alpha: false });
+const statsEl = document.getElementById('stats');
+
+const H_STEP = 0.01;        // physics timestep
+const SIM_RATE = 3;         // simulation time units per real second at x1
+const SPEEDS = [0.25, 0.5, 1, 2, 4];
+const DRAG_TO_SPEED = 0.03; // screen pixels of drag -> units/second of launch speed
+
+const TOOL = {
+  sun:    { mass: BODY_KINDS.sun.mass,    color: '#ffc75a', type: 'sun' },
+  planet: { mass: BODY_KINDS.planet.mass, color: '#6fd3ff', type: 'planet' },
+  moon:   { mass: BODY_KINDS.moon.mass,   color: '#cfd6e4', type: 'moon' },
+};
+const PLANET_PALETTE = ['#6fd3ff', '#8ee6b0', '#ffa8d4', '#ffd479', '#b79bff', '#7ff0e0', '#ff9f7a'];
+
+let W = 0, H = 0, DPR = 1;
+const cam = { x: 0, y: 0, zoom: 5 };
+let world = new World({ softening: 0.35 });
+let paused = false;
+let speed = 1;
+let tool = 'sun';
+let presetName = 'solar';
+let colorTick = 0;
+
+const trails = new Map();      // body id -> { pts: number[] }
+const sparks = [];             // merge flashes
+let ghost = null;              // body being dragged out
+let ghostPath = null;
+let ghostAt = 0;
+
+// ---------------------------------------------------------------- canvas size
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  makeStars();
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+
+// ---------------------------------------------------------------- stars
+let stars = [];
+function makeStars() {
+  stars = [];
+  const n = Math.round((W * H) / 9000);
+  for (let i = 0; i < n; i++) {
+    stars.push({
+      x: Math.random() * W, y: Math.random() * H,
+      r: Math.random() * 1.3 + 0.25,
+      a: Math.random() * 0.55 + 0.15,
+      d: Math.random() * 0.5 + 0.1,
+    });
+  }
+}
+
+// ---------------------------------------------------------------- glow sprites
+const glowCache = new Map();
+function glowSprite(color) {
+  let s = glowCache.get(color);
+  if (s) return s;
+  const size = 128;
+  s = document.createElement('canvas');
+  s.width = s.height = size;
+  const c = s.getContext('2d');
+  const g = c.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, hexA(color, 0.95));
+  g.addColorStop(0.25, hexA(color, 0.45));
+  g.addColorStop(0.55, hexA(color, 0.12));
+  g.addColorStop(1, hexA(color, 0));
+  c.fillStyle = g;
+  c.fillRect(0, 0, size, size);
+  glowCache.set(color, s);
+  return s;
+}
+function hexA(hex, a) {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map(x => x + x).join('') : h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+// ---------------------------------------------------------------- world helpers
+function loadPreset(name) {
+  presetName = name;
+  const p = PRESETS[name];
+  world = new World({ softening: 0.35 });
+  for (const b of p.make()) world.add(b);
+  trails.clear();
+  sparks.length = 0;
+  speed = p.speed || 1;
+  paused = false;
+  updateSpeedLabel();
+  fitView(p.fit || 100);
+  updateStats();
+}
+
+function fitView(radius) {
+  const c = world.centerOfMass();
+  cam.x = world.bodies.length ? c.x : 0;
+  cam.y = world.bodies.length ? c.y : 0;
+  cam.zoom = Math.min(W, H) * 0.46 / Math.max(radius, 1);
+}
+
+function screenToWorld(sx, sy) {
+  return { x: (sx - W / 2) / cam.zoom + cam.x, y: (sy - H / 2) / cam.zoom + cam.y };
+}
+
+// ---------------------------------------------------------------- trails
+const TRAIL_MAX = 110;
+function updateTrails() {
+  const maxPts = world.bodies.length > 40 ? 45 : TRAIL_MAX;
+  const minStep = 1.2 / cam.zoom;
+  const alive = new Set();
+  for (const b of world.bodies) {
+    alive.add(b.id);
+    let t = trails.get(b.id);
+    if (!t) { t = { pts: [] }; trails.set(b.id, t); }
+    const p = t.pts;
+    if (p.length < 2 || Math.hypot(b.x - p[p.length - 2], b.y - p[p.length - 1]) > minStep) {
+      p.push(b.x, b.y);
+      if (p.length > maxPts * 2) p.splice(0, p.length - maxPts * 2);
+    }
+  }
+  for (const id of trails.keys()) if (!alive.has(id)) trails.delete(id);
+}
+
+// ---------------------------------------------------------------- input
+const pointers = new Map();
+let drag = null;
+let pinch = null;
+let moved = false;
+
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture?.(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    startPinch();
+    drag = null; ghost = null; ghostPath = null;
+    return;
+  }
+  if (pointers.size > 2) return;
+  moved = false;
+  const p = { x: e.clientX, y: e.clientY };
+  if (tool === 'hand') {
+    drag = { kind: 'pan', start: p, cam0: { ...cam } };
+  } else if (tool === 'erase') {
+    drag = { kind: 'erase', start: p };
+  } else {
+    drag = { kind: 'place', start: p, cur: p };
+    ghost = makeGhost(p);
+  }
+}, { passive: false });
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (pointers.size >= 2 && pinch) { updatePinch(); return; }
+
+  if (!drag) return;
+  if (Math.hypot(e.clientX - drag.start.x, e.clientY - drag.start.y) > 5) moved = true;
+
+  if (drag.kind === 'pan') {
+    cam.x = drag.cam0.x - (e.clientX - drag.start.x) / cam.zoom;
+    cam.y = drag.cam0.y - (e.clientY - drag.start.y) / cam.zoom;
+  } else if (drag.kind === 'place') {
+    drag.cur = { x: e.clientX, y: e.clientY };
+    ghost = makeGhost(drag.start, drag.cur);
+  }
+}, { passive: false });
+
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinch = null;
+  if (!drag) return;
+
+  if (drag.kind === 'place' && ghost) {
+    if (moved) {
+      world.add(ghost);
+    } else {
+      world.add(makeGhost(drag.start, null));
+    }
+    ghost = null;
+    ghostPath = null;
+    updateStats();
+  } else if (drag.kind === 'erase' && !moved) {
+    eraseAt(drag.start);
+  }
+  drag = null;
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); pinch = null; drag = null; ghost = null; ghostPath = null; });
+
+function makeGhost(start, cur) {
+  const w = screenToWorld(start.x, start.y);
+  const t = TOOL[tool] || TOOL.planet;
+  let vx = 0, vy = 0;
+  if (cur) {
+    vx = (cur.x - start.x) * DRAG_TO_SPEED;
+    vy = (cur.y - start.y) * DRAG_TO_SPEED;
+  }
+  const color = t.type === 'planet'
+    ? PLANET_PALETTE[(colorTick++) % PLANET_PALETTE.length]
+    : t.color;
+  return makeBody(w.x, w.y, vx, vy, t.mass, t.type, color);
+}
+
+function eraseAt(screen) {
+  const w = screenToWorld(screen.x, screen.y);
+  let best = null, bestD = 22 / cam.zoom;
+  for (const b of world.bodies) {
+    const d = Math.hypot(b.x - w.x, b.y - w.y);
+    if (d < bestD + b.r) { bestD = d; best = b; }
+  }
+  if (best) {
+    world.bodies = world.bodies.filter(b => b !== best);
+    trails.delete(best.id);
+    updateStats();
+  }
+}
+
+function startPinch() {
+  const pts = [...pointers.values()];
+  const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+  const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+  pinch = { d0: d, z0: cam.zoom, mid0: mid, world: screenToWorld(mid.x, mid.y) };
+}
+function updatePinch() {
+  const pts = [...pointers.values()];
+  const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+  const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+  cam.zoom = Math.min(60, Math.max(0.4, pinch.z0 * (d / pinch.d0)));
+  cam.x = pinch.world.x - (mid.x - W / 2) / cam.zoom;
+  cam.y = pinch.world.y - (mid.y - H / 2) / cam.zoom;
+}
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const before = screenToWorld(e.clientX, e.clientY);
+  const f = Math.exp(-e.deltaY * 0.0016);
+  cam.zoom = Math.min(60, Math.max(0.4, cam.zoom * f));
+  const after = screenToWorld(e.clientX, e.clientY);
+  cam.x += before.x - after.x;
+  cam.y += before.y - after.y;
+}, { passive: false });
+
+// right-drag / middle-drag pans on desktop
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// ---------------------------------------------------------------- simulation loop
+let lastT = 0, acc = 0, lastStats = 0;
+function frame(t) {
+  const dt = Math.min((t - lastT) / 1000 || 0.016, 0.05);
+  lastT = t;
+
+  if (!paused) {
+    acc += dt * SIM_RATE * speed;
+    let n = 0;
+    while (acc >= H_STEP && n < 80) { world.step(H_STEP); acc -= H_STEP; n++; }
+    if (n >= 80) acc = 0;
+    drainEvents();
+    updateTrails();
+    updateSparks(dt);
+  }
+  updateGhostPath();
+  render();
+  if (t - lastStats > 250) { updateStats(); lastStats = t; }
+  requestAnimationFrame(frame);
+}
+
+function drainEvents() {
+  if (!world.events.length) return;
+  for (const ev of world.events) {
+    const n = Math.min(14, 5 + Math.round(Math.cbrt(ev.m) * 2));
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 1.2 + Math.random() * 4.5;
+      sparks.push({
+        x: ev.x, y: ev.y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: 1, color: ev.color, r: 0.35 + Math.random() * 0.8,
+      });
+    }
+  }
+  world.events.length = 0;
+}
+
+function updateSparks(dt) {
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i];
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    s.vx *= 0.965; s.vy *= 0.965;
+    s.life -= dt * 0.9;
+    if (s.life <= 0) sparks.splice(i, 1);
+  }
+}
+
+function updateGhostPath() {
+  if (!drag || drag.kind !== 'place' || !ghost) { ghostPath = null; return; }
+  const now = performance.now();
+  if (now - ghostAt < 90) return;
+  ghostAt = now;
+  if (world.bodies.length > 32) { ghostPath = null; return; }
+  const w2 = world.clone();
+  w2.add({ ...ghost });
+  const path = [];
+  const steps = 420, h2 = 0.03;
+  for (let i = 0; i < steps; i++) {
+    w2.step(h2);
+    if (i % 3 === 0) {
+      const b = w2.bodies[w2.bodies.length - 1];
+      if (b) path.push(b.x, b.y);
+    }
+  }
+  ghostPath = path;
+}
+
+// ---------------------------------------------------------------- rendering
+function render() {
+  const g = ctx.createRadialGradient(W * 0.5, H * 0.45, 0, W * 0.5, H * 0.45, Math.max(W, H) * 0.75);
+  g.addColorStop(0, '#0a1022');
+  g.addColorStop(1, '#03050c');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // parallax stars
+  const ox = -cam.x * cam.zoom * 0.04, oy = -cam.y * cam.zoom * 0.04;
+  ctx.save();
+  for (const s of stars) {
+    const sx = ((s.x + ox * s.d) % W + W) % W;
+    const sy = ((s.y + oy * s.d) % H + H) % H;
+    ctx.globalAlpha = s.a;
+    ctx.fillStyle = '#cfe4ff';
+    ctx.fillRect(sx, sy, s.r, s.r);
+  }
+  ctx.restore();
+
+  // trails
+  ctx.lineCap = 'round';
+  for (const b of world.bodies) {
+    const t = trails.get(b.id);
+    if (!t || t.pts.length < 4) continue;
+    const p = t.pts;
+    ctx.beginPath();
+    const [sx0, sy0] = w2s(p[0], p[1]);
+    ctx.moveTo(sx0, sy0);
+    for (let i = 2; i < p.length; i += 2) {
+      const [sx, sy] = w2s(p[i], p[i + 1]);
+      ctx.lineTo(sx, sy);
+    }
+    ctx.strokeStyle = hexA(b.color, 0.28);
+    ctx.lineWidth = Math.max(1, b.r * cam.zoom * 0.55);
+    ctx.stroke();
+  }
+
+  // bodies: glow then core
+  ctx.globalCompositeOperation = 'lighter';
+  for (const b of world.bodies) {
+    const [sx, sy] = w2s(b.x, b.y);
+    const rr = Math.max(b.r * cam.zoom, 2.2);
+    const glowR = Math.max(rr * 4.0, 11);
+    if (sx < -glowR || sy < -glowR || sx > W + glowR || sy > H + glowR) continue;
+    ctx.drawImage(glowSprite(b.color), sx - glowR, sy - glowR, glowR * 2, glowR * 2);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+
+  for (const b of world.bodies) {
+    const [sx, sy] = w2s(b.x, b.y);
+    const rr = Math.max(b.r * cam.zoom, 2.2);
+    ctx.beginPath();
+    ctx.arc(sx, sy, rr, 0, Math.PI * 2);
+    ctx.fillStyle = b.color;
+    ctx.fill();
+    if (b.type === 'sun') {
+      ctx.beginPath();
+      ctx.arc(sx, sy, rr * 0.55, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff7e0';
+      ctx.fill();
+    }
+  }
+
+  // sparks
+  for (const s of sparks) {
+    const [sx, sy] = w2s(s.x, s.y);
+    ctx.globalAlpha = Math.max(0, s.life);
+    ctx.fillStyle = s.color;
+    ctx.beginPath();
+    ctx.arc(sx, sy, Math.max(1, s.r * cam.zoom * 0.6), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // drag ghost + predicted path (the prediction runs the same physics forward)
+  if (ghost) {
+    if (ghostPath && ghostPath.length > 4) {
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      const [gx0, gy0] = w2s(ghostPath[0], ghostPath[1]);
+      ctx.moveTo(gx0, gy0);
+      for (let i = 2; i < ghostPath.length; i += 2) {
+        const [gx, gy] = w2s(ghostPath[i], ghostPath[i + 1]);
+        ctx.lineTo(gx, gy);
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,.34)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    const [gx, gy] = w2s(ghost.x, ghost.y);
+    const rr = Math.max(ghost.r * cam.zoom, 2);
+    ctx.beginPath();
+    ctx.arc(gx, gy, rr, 0, Math.PI * 2);
+    ctx.fillStyle = ghost.color;
+    ctx.globalAlpha = 0.85;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,.65)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const sp = Math.hypot(ghost.vx, ghost.vy);
+    if (sp > 0.05) {
+      const len = Math.min(120, sp * cam.zoom * 2.2);
+      const ux = ghost.vx / sp, uy = ghost.vy / sp;
+      const ax = gx + ux * (len + rr), ay = gy + uy * (len + rr);
+      ctx.beginPath();
+      ctx.moveTo(gx + ux * rr, gy + uy * rr);
+      ctx.lineTo(ax, ay);
+      ctx.strokeStyle = 'rgba(126,224,255,.9)';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      const ah = 8;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax - ux * ah - uy * ah * 0.6, ay - uy * ah + ux * ah * 0.6);
+      ctx.lineTo(ax - ux * ah + uy * ah * 0.6, ay - uy * ah - ux * ah * 0.6);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(126,224,255,.9)';
+      ctx.fill();
+    }
+  }
+}
+
+function w2s(x, y) {
+  return [(x - cam.x) * cam.zoom + W / 2, (y - cam.y) * cam.zoom + H / 2];
+}
+
+// ---------------------------------------------------------------- UI
+function updateStats() {
+  const n = world.bodies.length;
+  const t = world.stepCount * H_STEP;
+  const mm = Math.floor(t / 60), ss = Math.floor(t % 60);
+  statsEl.textContent = `גופים: ${n} · ${mm}:${String(ss).padStart(2, '0')} · ×${speed}`;
+}
+
+function updateSpeedLabel() {
+  document.querySelector('#btnSpeed .lbl').textContent = '×' + speed;
+}
+
+document.getElementById('toolbar').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-tool]');
+  if (!btn) return;
+  tool = btn.dataset.tool;
+  for (const b of document.querySelectorAll('#toolbar button')) b.classList.toggle('on', b === btn);
+});
+
+document.getElementById('btnPause').addEventListener('click', (e) => {
+  paused = !paused;
+  const btn = e.currentTarget;
+  btn.querySelector('.ico').textContent = paused ? '▶' : '⏸';
+  btn.querySelector('.lbl').textContent = paused ? 'המשך' : 'השהה';
+  btn.classList.toggle('on', paused);
+});
+
+document.getElementById('btnSpeed').addEventListener('click', () => {
+  const i = SPEEDS.indexOf(speed);
+  speed = SPEEDS[(i + 1) % SPEEDS.length];
+  updateSpeedLabel();
+  updateStats();
+});
+
+document.getElementById('btnCenter').addEventListener('click', () => {
+  const b = world.bounds();
+  if (!b) { cam.x = 0; cam.y = 0; return; }
+  const c = world.centerOfMass();
+  const rad = Math.max(b.maxx - b.minx, b.maxy - b.miny) * 0.6;
+  cam.x = c.x; cam.y = c.y;
+  cam.zoom = Math.min(W, H) * 0.42 / Math.max(rad, 6);
+});
+
+document.getElementById('btnReset').addEventListener('click', () => loadPreset(presetName));
+
+const sheet = document.getElementById('sheet');
+document.getElementById('btnSystems').addEventListener('click', () => sheet.classList.toggle('open'));
+document.getElementById('btnCloseSheet').addEventListener('click', () => sheet.classList.remove('open'));
+
+const grid = document.getElementById('presetGrid');
+for (const key of PRESET_ORDER) {
+  const b = document.createElement('button');
+  b.className = 'pbtn';
+  b.innerHTML = `<span>${PRESETS[key].he}</span>`;
+  b.addEventListener('click', () => {
+    loadPreset(key);
+    sheet.classList.remove('open');
+  });
+  grid.appendChild(b);
+}
+
+// resume the last session, if there is one
+const SAVE_KEY = 'gravity-sandbox-v1';
+function saveState() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      preset: presetName,
+      speed,
+      bodies: world.bodies.map(b => ({ x: b.x, y: b.y, vx: b.vx, vy: b.vy, m: b.m, t: b.type, c: b.color })),
+    }));
+  } catch (e) { /* storage blocked: the game still works */ }
+}
+function hasSave() {
+  try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+}
+function restoreSave() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!s || !Array.isArray(s.bodies)) return false;
+    world = new World({ softening: 0.35 });
+    for (const b of s.bodies) world.add(makeBody(b.x, b.y, b.vx, b.vy, b.m, b.t, b.c));
+    trails.clear(); sparks.length = 0;
+    presetName = s.preset || 'solar';
+    speed = s.speed || 1;
+    updateSpeedLabel();
+    const bd = world.bounds();
+    if (bd) {
+      const c = world.centerOfMass();
+      cam.x = c.x; cam.y = c.y;
+      cam.zoom = Math.min(W, H) * 0.42 / Math.max(Math.max(bd.maxx - bd.minx, bd.maxy - bd.miny) * 0.6, 6);
+    }
+    updateStats();
+    return true;
+  } catch (e) { return false; }
+}
+if (hasSave()) {
+  const b = document.createElement('button');
+  b.className = 'pbtn';
+  b.style.gridColumn = '1 / -1';
+  b.innerHTML = '<span>▶ המשך מהמקום שעצרת</span>';
+  b.addEventListener('click', () => { restoreSave(); sheet.classList.remove('open'); });
+  grid.prepend(b);
+}
+setInterval(saveState, 5000);
+window.addEventListener('pagehide', saveState);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); });
+
+const hint = document.getElementById('hint');
+document.getElementById('btnStart').addEventListener('click', () => hint.classList.add('hide'));
+
+// ---------------------------------------------------------------- boot
+resize();
+loadPreset('solar');
+requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(frame); });
+
+// tiny debug hook, useful for checking the sim from the console
+window.__sandbox = {
+  get world() { return world; },
+  get camera() { return cam; },
+  loadPreset, fitView,
+};
+
+</script>
+</body>
+</html>
