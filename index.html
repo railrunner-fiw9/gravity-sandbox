@@ -88,6 +88,10 @@
     button{padding:7px 8px;min-width:46px;}
     button .lbl{font-size:10px;}
   }
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%) translateY(-8px);
+  background:rgba(10,16,30,.94);border:1px solid rgba(126,224,255,.45);color:#dff6ff;padding:9px 14px;border-radius:12px;
+  font-size:13px;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;z-index:60;max-width:86vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
@@ -113,10 +117,12 @@
       <button id="btnSpeed"><span class="ico">⏩</span><span class="lbl">×1</span></button>
       <button id="btnReset"><span class="ico">↺</span><span class="lbl">איפוס</span></button>
       <button id="btnSystems"><span class="ico">✨</span><span class="lbl">מערכות</span></button>
+      <button id="btnShare"><span class="ico">🔗</span><span class="lbl">שתף</span></button>
     </div>
   </div>
 </div>
 
+<div id="toast"></div>
 <div class="sheet" id="sheet">
   <h3>בחר מערכת התחלה</h3>
   <div class="grid" id="presetGrid"></div>
@@ -1073,16 +1079,93 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveS
 const hint = document.getElementById('hint');
 document.getElementById('btnStart').addEventListener('click', () => hint.classList.add('hide'));
 
+// ---------------------------------------------------------------- share a system by link
+const TYPE_BY_LETTER = { s:'sun', p:'planet', m:'moon' };
+const LETTER_BY_TYPE = { sun:'s', planet:'p', moon:'m' };
+
+function r3(v){ return Math.round(v * 1000) / 1000; }
+
+function encodeSystem(){
+  const bodies = world.bodies.slice(0, 60).map(b => [
+    r3(b.x), r3(b.y), r3(b.vx), r3(b.vy), r3(b.m),
+    LETTER_BY_TYPE[b.type] || 'p', b.color || ''
+  ]);
+  const json = JSON.stringify({ v:1, s:speed, b:bodies });
+  const b64 = btoa(unescape(encodeURIComponent(json)));
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeSystem(str){
+  try {
+    const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    const json = decodeURIComponent(escape(atob(b64)));
+    const o = JSON.parse(json);
+    if (!o || !Array.isArray(o.b) || !o.b.length) return null;
+    return o;
+  } catch (e) { return null; }
+}
+
+function applySystem(o){
+  world = new World({ softening: 0.35 });
+  for (const row of o.b.slice(0, 60)){
+    const [x, y, vx, vy, m, letter, color] = row;
+    if (![x,y,vx,vy,m].every(n => typeof n === 'number' && isFinite(n))) continue;
+    world.add(makeBody(x, y, vx, vy, m, TYPE_BY_LETTER[letter] || 'planet', color || null));
+  }
+  trails.clear(); sparks.length = 0;
+  speed = o.s || 1;
+  updateSpeedLabel();
+  const c = world.centerOfMass();
+  cam.x = c.x; cam.y = c.y;
+  const bd = world.bounds();
+  cam.zoom = Math.min(W, H) * 0.42 / Math.max(Math.max(bd.maxx - bd.minx, bd.maxy - bd.miny) * 0.6, 6);
+  updateStats();
+}
+
+function shareLink(){
+  const url = location.origin + location.pathname + '#s=' + encodeSystem();
+  history.replaceState(null, '', '#s=' + encodeSystem());
+  if (navigator.share){
+    navigator.share({ title: 'ארגז חול כוח משיכה', text: 'תפתח את המערכת הזאת:', url }).catch(() => {});
+    return url;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(() => showToast('הקישור הועתק · שלח לחבר'), () => showToast('הקישור מוכן בשורת הכתובת'));
+  } else {
+    showToast('הקישור מוכן בשורת הכתובת');
+  }
+  return url;
+}
+
+let toastTimer = 0;
+function showToast(msg){
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 2600);
+}
+
+document.getElementById('btnShare').addEventListener('click', () => { shareLink(); });
+
 // ---------------------------------------------------------------- boot
 resize();
-loadPreset('solar');
+const linked = (location.hash.match(/^#s=(.+)$/) || [])[1];
+const sharedSystem = linked ? decodeSystem(decodeURIComponent(linked)) : null;
+if (sharedSystem) {
+  applySystem(sharedSystem);
+  setTimeout(() => showToast('נטענה מערכת משותפת · ' + sharedSystem.b.length + ' גופים'), 400);
+} else {
+  loadPreset('solar');
+}
 requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(frame); });
 
 // tiny debug hook, useful for checking the sim from the console
 window.__sandbox = {
   get world() { return world; },
   get camera() { return cam; },
-  loadPreset, fitView,
+  loadPreset, fitView, shareLink, encodeSystem, decodeSystem, applySystem,
 };
 
 </script>
